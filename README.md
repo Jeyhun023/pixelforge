@@ -82,6 +82,7 @@ Every status change goes through `App\Generations\GenerationSynchronizer`, whate
 | `app/Jobs/SubmitGeneration.php`                        | Submission with idempotency and retries                           |
 | `app/Http/Controllers/PixelforgeWebhookController.php` | Webhook intake and deduplication                                  |
 | `app/Console/Commands/ReconcileGenerations.php`        | Polling fallback for missed webhooks and lost jobs                |
+| `app/Reports/SpendReport.php`                          | Operator spend report, reconciled against `GET /v1/usage`         |
 
 ## Decisions
 
@@ -130,6 +131,17 @@ with jitter) and gives up after 10 attempts with a clear "you were not charged"
 message. The uuid is also the `Idempotency-Key`, so retrying after a timeout can't
 create a second generation. Rejections that won't succeed on retry (content policy,
 validation, daily limit) fail immediately at $0.
+
+**Spend report (operators only).** `/admin/spend-report` shows, per day and per user,
+what users were charged, our provider cost and the profit. A day is the **UTC day the
+generation completed**, because that's the day Pixelforge bills it on, so a generation
+created at 23:59 and finished after midnight counts towards the next day. Each day's
+provider cost is compared with `GET /v1/usage` for the same range, to the nanodollar
+and by generation count. Days only Pixelforge knows about appear too, so a missing
+record shows up as a mismatch rather than disappearing. The usage call is cached for
+30 seconds; if Pixelforge is down, the page still shows our own figures. The database
+session is pinned to UTC so `DATE()` can't shift days. Grant access with
+`php artisan users:admin <email>` (`--revoke` to remove it).
 
 **Polling as a fallback.** Webhook delivery isn't guaranteed. Every minute the
 scheduler polls generations that have gone 90s without an update (capped at 20 per
