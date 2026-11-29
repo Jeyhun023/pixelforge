@@ -34,15 +34,15 @@ Tests: `php artisan test` (uses in-memory SQLite and fakes every Pixelforge call
 
 ## Deploying (Hostinger shared hosting)
 
-The production app runs on shared hosting: PHP 8.4, MySQL, and a git checkout of
-`master`, with the domain's `public_html` symlinked to the app's `public/` directory.
+The production app runs on shared hosting: PHP 8.4, MariaDB, and a git checkout of
+`master` in `~/apps/pixelforge`, with the domain's `public_html` symlinked to its `public/`.
 
 Shared hosting can't keep a long-running queue worker alive, so with
 `QUEUE_WORKER_VIA_SCHEDULER=true` the scheduler starts a worker every minute that
 runs for 50 seconds (see `routes/console.php`). One cron entry drives everything:
 
 ```
-* * * * * php /home/<user>/domains/<domain>/pixelforge/artisan schedule:run
+* * * * * /opt/alt/php84/usr/bin/php /home/<user>/apps/pixelforge/artisan schedule:run
 ```
 
 Deploys build the frontend locally (there's no Node on the server), then update the
