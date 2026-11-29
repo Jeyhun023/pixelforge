@@ -32,6 +32,19 @@ Set the key's webhook URL in the Pixelforge dashboard to
 
 Tests: `php artisan test` (uses in-memory SQLite and fakes every Pixelforge call).
 
+## Deploying (Laravel Cloud)
+
+- **Runtime:** PHP 8.4.
+- **Build commands:** `composer install --no-dev --optimize-autoloader`, `npm ci --audit false`, `npm run build`, `php artisan optimize`
+- **Deploy command:** `php artisan migrate --force`
+- **Database:** attach a Laravel Serverless Postgres database (its `DB_*` variables are injected).
+- **App cluster:** turn the **Scheduler** on (it runs the polling fallback); add a
+  background process running `php artisan queue:work --tries=0`; turn **Scale to zero** off
+  so the worker keeps running.
+- **Environment:** `APP_KEY`, `APP_ENV=production`, `APP_DEBUG=false`, `QUEUE_CONNECTION=database`,
+  plus a **production-only** Pixelforge key: `PIXELFORGE_API_KEY`, `PIXELFORGE_WEBHOOK_SECRET`.
+- In the Pixelforge dashboard, set that key's webhook URL to `https://<app>.laravel.cloud/api/webhooks/pixelforge`.
+
 ## How it works
 
 ```
