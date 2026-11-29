@@ -17,7 +17,7 @@ const model = defineModel<string>({ required: true });
             :key="option.value"
             :class="
                 cn(
-                    'flex cursor-pointer items-center justify-center rounded-md border px-3 py-2 text-sm transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50',
+                    'flex cursor-pointer flex-col items-center justify-center rounded-md border px-3 py-2 text-sm transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50',
                     model === option.value
                         ? 'border-primary bg-primary/5 font-medium'
                         : 'hover:bg-accent',
@@ -31,7 +31,12 @@ const model = defineModel<string>({ required: true });
                 :value="option.value"
                 class="sr-only"
             />
-            {{ option.label }}
+            <span>{{ option.label }}</span>
+            <span
+                v-if="option.hint"
+                class="text-xs font-normal text-muted-foreground tabular-nums"
+                >{{ option.hint }}</span
+            >
         </label>
     </div>
 </template>

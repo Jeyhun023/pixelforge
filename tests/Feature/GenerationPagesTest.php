@@ -73,6 +73,30 @@ class GenerationPagesTest extends TestCase
         Queue::assertPushed(SubmitGeneration::class, fn (SubmitGeneration $job) => $job->generation->is($generation));
     }
 
+    public function test_submitting_through_a_real_queue_reaches_pixelforge(): void
+    {
+        // No Queue::fake(): the sync queue serializes and runs the job like a worker would.
+        Http::fake([
+            'https://pixelforge.promptedit.dev/v1/pricing' => Http::response(PixelforgeFixtures::pricing()),
+            'https://pixelforge.promptedit.dev/v1/generations' => function ($request) {
+                return Http::response(PixelforgeFixtures::generation(
+                    'gen_real_queue',
+                    'queued',
+                    $request['metadata']['generation_uuid'],
+                ), 202);
+            },
+        ]);
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->post(route('generations.store'), ['prompt' => 'A lighthouse', 'size' => '1024x1024', 'quality' => 'low'])
+            ->assertRedirect(route('generations.create'));
+
+        $generation = $user->generations()->sole();
+        $this->assertSame(GenerationStatus::Queued, $generation->status);
+        $this->assertSame('gen_real_queue', $generation->pixelforge_id);
+    }
+
     public function test_invalid_input_is_rejected_before_anything_is_sent(): void
     {
         Queue::fake();

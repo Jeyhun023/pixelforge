@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ImageOff, LoaderCircle, TriangleAlert } from '@lucide/vue';
+import { useMounted, useNow } from '@vueuse/core';
 import { computed } from 'vue';
 import GenerationStatusBadge from '@/components/generations/GenerationStatusBadge.vue';
 import { formatDateTime, timeAgo } from '@/lib/format';
@@ -8,6 +9,23 @@ import type { Generation } from '@/types';
 const props = defineProps<{
     generation: Generation;
 }>();
+
+// Relative and locale-formatted times depend on the browser's clock and locale, so
+// they are only rendered after mounting (the page is server-rendered first).
+const mounted = useMounted();
+const now = useNow({ interval: 30_000 });
+
+const createdAgo = computed(() =>
+    mounted.value
+        ? timeAgo(props.generation.created_at, now.value.getTime())
+        : '',
+);
+
+const createdTitle = computed(() =>
+    mounted.value
+        ? formatDateTime(props.generation.created_at)
+        : props.generation.created_at,
+);
 
 const progressText = computed(() => {
     switch (props.generation.status) {
@@ -86,11 +104,9 @@ const references = computed(() => props.generation.reference_images.length);
                     }}
                 </template>
                 ·
-                <time
-                    :datetime="generation.created_at"
-                    :title="formatDateTime(generation.created_at)"
-                    >{{ timeAgo(generation.created_at) }}</time
-                >
+                <time :datetime="generation.created_at" :title="createdTitle">{{
+                    createdAgo
+                }}</time>
             </p>
 
             <dl class="mt-auto grid grid-cols-2 gap-3 border-t pt-3 text-xs">

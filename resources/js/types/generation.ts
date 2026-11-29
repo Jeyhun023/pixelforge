@@ -49,6 +49,7 @@ export type CostEstimate = {
 export type Option = {
     value: string;
     label: string;
+    hint?: string;
 };
 
 export type PaginationLink = {

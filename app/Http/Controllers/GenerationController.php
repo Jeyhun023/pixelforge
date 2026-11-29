@@ -25,7 +25,11 @@ class GenerationController extends Controller
     public function create(Request $request): Response
     {
         return Inertia::render('generations/Create', [
-            'sizes' => array_map(fn (ImageSize $size) => ['value' => $size->value, 'label' => $size->label()], ImageSize::cases()),
+            'sizes' => array_map(fn (ImageSize $size) => [
+                'value' => $size->value,
+                'label' => $size->label(),
+                'hint' => $size->dimensions(),
+            ], ImageSize::cases()),
             'qualities' => array_map(fn (ImageQuality $quality) => ['value' => $quality->value, 'label' => $quality->label()], ImageQuality::cases()),
             'limits' => [
                 'prompt_characters' => StoreGenerationRequest::MAX_PROMPT_CHARACTERS,

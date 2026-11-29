@@ -62,7 +62,7 @@ class SubmitGeneration implements ShouldBeUnique, ShouldQueueAfterCommit
             $snapshot = $pixelforge->createGeneration($generation->toPixelforgeRequest(), $generation->uuid);
         } catch (PixelforgeException $e) {
             if ($e->isRetryable() && $generation->submit_attempts < self::MAX_ATTEMPTS) {
-                $this->release($this->backoff($e, $generation->submit_attempts));
+                $this->release($this->retryDelay($e, $generation->submit_attempts));
 
                 return;
             }
@@ -85,9 +85,10 @@ class SubmitGeneration implements ShouldBeUnique, ShouldQueueAfterCommit
 
     /**
      * Exponential backoff (2, 4, 8, ... capped), never shorter than Retry-After, plus jitter
-     * so queued submissions don't all retry in the same second.
+     * so queued submissions don't all retry in the same second. (Not named `backoff`:
+     * Laravel reserves that method name for its own retry delays.)
      */
-    public function backoff(PixelforgeException $e, int $attempt): int
+    public function retryDelay(PixelforgeException $e, int $attempt): int
     {
         $exponential = min(2 ** $attempt, self::MAX_BACKOFF);
 

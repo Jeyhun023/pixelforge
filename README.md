@@ -49,15 +49,15 @@ SubmitGeneration (create response) ───────────────
 
 Every status change goes through `App\Generations\GenerationSynchronizer`, whatever its source.
 
-| Where | What |
-|---|---|
-| `app/Billing/CostCalculator.php` | All money math: provider cost, markup, up-front estimate |
-| `app/Billing/Money.php` | Nanodollar ⇄ decimal string conversion |
-| `app/Pixelforge/` | API client, typed errors, pricing cache, webhook signatures, DTOs |
-| `app/Generations/GenerationSynchronizer.php` | Status transitions and charging |
-| `app/Jobs/SubmitGeneration.php` | Submission with idempotency and retries |
-| `app/Http/Controllers/PixelforgeWebhookController.php` | Webhook intake and deduplication |
-| `app/Console/Commands/ReconcileGenerations.php` | Polling fallback for missed webhooks and lost jobs |
+| Where                                                  | What                                                              |
+| ------------------------------------------------------ | ----------------------------------------------------------------- |
+| `app/Billing/CostCalculator.php`                       | All money math: provider cost, markup, up-front estimate          |
+| `app/Billing/Money.php`                                | Nanodollar ⇄ decimal string conversion                            |
+| `app/Pixelforge/`                                      | API client, typed errors, pricing cache, webhook signatures, DTOs |
+| `app/Generations/GenerationSynchronizer.php`           | Status transitions and charging                                   |
+| `app/Jobs/SubmitGeneration.php`                        | Submission with idempotency and retries                           |
+| `app/Http/Controllers/PixelforgeWebhookController.php` | Webhook intake and deduplication                                  |
+| `app/Console/Commands/ReconcileGenerations.php`        | Polling fallback for missed webhooks and lost jobs                |
 
 ## Decisions
 
@@ -71,6 +71,7 @@ means we never undercharge the markup. That's a sub-nanodollar decision, not a
 material one. Amounts are shown rounded to 4 decimals, and hovering shows the exact value.
 
 **What we show and record up front.** Before submitting, users see two figures:
+
 - **Estimate:** text tokens = `ceil(characters / 4)` (Unicode code points); reference-image
   and output tokens are exact; reasoning tokens are the midpoint of the quality's range.
 - **Maximum:** text tokens +15% (rounded up) and the maximum reasoning tokens.
@@ -84,6 +85,7 @@ never the current pricing. Current pricing (`GET /v1/pricing`) is only used for
 estimates. It's cached for 10 minutes, with a last-known fallback if Pixelforge is down.
 
 **Charges can't be recorded twice.** Three independent guards:
+
 1. Webhooks are deduplicated by event id. A unique index is written in the same
    transaction as the state change.
 2. Statuses only move forward (`pending → queued → processing → succeeded|failed`).
@@ -94,7 +96,7 @@ estimates. It's cached for 10 minutes, with a last-known fallback if Pixelforge 
 If applying a webhook fails, the transaction rolls back, including the dedup record,
 and we return 500 so Pixelforge retries.
 
-**Webhooks can beat the create response.** We create our row *before* calling
+**Webhooks can beat the create response.** We create our row _before_ calling
 Pixelforge and send its uuid in `metadata`, so an early webhook still finds the row.
 
 **Submission is a queued job, not done in the request.** The account allows only 3
