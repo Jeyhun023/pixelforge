@@ -17,6 +17,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Worker Started By The Scheduler
+    |--------------------------------------------------------------------------
+    |
+    | Shared hosting can't keep a long-running `queue:work` process alive. When
+    | enabled, the scheduler (cron, every minute) starts a worker that runs for
+    | just under a minute, so jobs are still picked up within a few seconds.
+    |
+    */
+
+    'worker_via_scheduler' => (bool) env('QUEUE_WORKER_VIA_SCHEDULER', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Queue Connections
     |--------------------------------------------------------------------------
     |

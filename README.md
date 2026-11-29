@@ -32,18 +32,29 @@ Set the key's webhook URL in the Pixelforge dashboard to
 
 Tests: `php artisan test` (uses in-memory SQLite and fakes every Pixelforge call).
 
-## Deploying (Laravel Cloud)
+## Deploying (Hostinger shared hosting)
 
-- **Runtime:** PHP 8.4.
-- **Build commands:** `composer install --no-dev --optimize-autoloader`, `npm ci --audit false`, `npm run build`, `php artisan optimize`
-- **Deploy command:** `php artisan migrate --force`
-- **Database:** attach a Laravel Serverless Postgres database (its `DB_*` variables are injected).
-- **App cluster:** turn the **Scheduler** on (it runs the polling fallback); add a
-  background process running `php artisan queue:work --tries=0`; turn **Scale to zero** off
-  so the worker keeps running.
-- **Environment:** `APP_KEY`, `APP_ENV=production`, `APP_DEBUG=false`, `QUEUE_CONNECTION=database`,
-  plus a **production-only** Pixelforge key: `PIXELFORGE_API_KEY`, `PIXELFORGE_WEBHOOK_SECRET`.
-- In the Pixelforge dashboard, set that key's webhook URL to `https://<app>.laravel.cloud/api/webhooks/pixelforge`.
+The production app runs on shared hosting: PHP 8.4, MySQL, and a git checkout of
+`master`, with the domain's `public_html` symlinked to the app's `public/` directory.
+
+Shared hosting can't keep a long-running queue worker alive, so with
+`QUEUE_WORKER_VIA_SCHEDULER=true` the scheduler starts a worker every minute that
+runs for 50 seconds (see `routes/console.php`). One cron entry drives everything:
+
+```
+* * * * * php /home/<user>/domains/<domain>/pixelforge/artisan schedule:run
+```
+
+Deploys build the frontend locally (there's no Node on the server), then update the
+server's checkout, upload `public/build`, install dependencies, migrate and cache:
+
+```bash
+scripts/deploy-hostinger.sh   # connection details in a git-ignored .deploy.env
+```
+
+Production `.env` uses `APP_ENV=production`, `APP_DEBUG=false`, `DB_CONNECTION=mysql`,
+`QUEUE_WORKER_VIA_SCHEDULER=true` and a **production-only** Pixelforge key, whose
+webhook URL is `https://<domain>/api/webhooks/pixelforge`.
 
 ## How it works
 
