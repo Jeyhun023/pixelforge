@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { ImagePlus, Sparkles, X } from '@lucide/vue';
 import { computed } from 'vue';
 import CostEstimatePanel from '@/components/generations/CostEstimatePanel.vue';
@@ -15,6 +15,7 @@ import {
     useCostEstimate,
 } from '@/composables/useCostEstimate';
 import { useLiveGenerations } from '@/composables/useLiveGenerations';
+import { index as creditsPage } from '@/routes/credits';
 import { create, index, store } from '@/routes/generations';
 import type { Generation, Option } from '@/types';
 
@@ -55,6 +56,28 @@ const { estimate, loading, error } = useCostEstimate(() => ({
 }));
 
 useLiveGenerations(() => props.recentGenerations.data, 'recentGenerations');
+
+const credits = computed(() => usePage().props.credits);
+
+// A hint only: the server re-checks (under a lock) when the form is submitted.
+const cannotAfford = computed(
+    () =>
+        estimate.value !== null &&
+        credits.value !== null &&
+        estimate.value.maximum.charge_nanos > credits.value.available_nanos,
+);
+
+const creditsError = computed(
+    () => (form.errors as Record<string, string | undefined>).credits ?? null,
+);
+
+const affordabilityMessage = computed(() => {
+    const maximum = estimate.value?.maximum.charge;
+
+    return (credits.value?.available_nanos ?? 0) <= 0
+        ? `You're out of credits. This generation can cost up to ${maximum}.`
+        : `This can cost up to ${maximum}, but you have ${credits.value?.available} available.`;
+});
 
 function addReferenceImage(): void {
     if (form.reference_images.length < props.limits.reference_images) {
@@ -199,18 +222,48 @@ function submit(): void {
                     </div>
                 </fieldset>
 
-                <div class="flex flex-wrap items-center gap-4 border-t pt-6">
-                    <Button type="submit" size="lg" :disabled="form.processing">
-                        <Sparkles />
-                        Generate
-                    </Button>
-                    <p v-if="estimate" class="text-sm text-muted-foreground">
-                        About
-                        <span class="font-medium text-foreground">{{
-                            estimate.typical.charge
-                        }}</span>
-                        · at most {{ estimate.maximum.charge }}
-                    </p>
+                <div class="space-y-3 border-t pt-6">
+                    <div class="flex flex-wrap items-center gap-4">
+                        <Button
+                            type="submit"
+                            size="lg"
+                            :disabled="form.processing || cannotAfford"
+                        >
+                            <Sparkles />
+                            Generate
+                        </Button>
+                        <p
+                            v-if="estimate"
+                            class="text-sm text-muted-foreground"
+                        >
+                            About
+                            <span class="font-medium text-foreground">{{
+                                estimate.typical.charge
+                            }}</span>
+                            · at most {{ estimate.maximum.charge }}
+                        </p>
+                        <p
+                            v-if="credits"
+                            class="ml-auto text-sm text-muted-foreground"
+                        >
+                            Available
+                            <span class="font-medium text-foreground">{{
+                                credits.available
+                            }}</span>
+                        </p>
+                    </div>
+
+                    <div
+                        v-if="cannotAfford || creditsError"
+                        class="flex flex-wrap items-center gap-3 rounded-md bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200"
+                    >
+                        <span>{{ creditsError ?? affordabilityMessage }}</span>
+                        <Link
+                            :href="creditsPage()"
+                            class="font-medium underline underline-offset-4"
+                            >Buy credits</Link
+                        >
+                    </div>
                 </div>
             </form>
 

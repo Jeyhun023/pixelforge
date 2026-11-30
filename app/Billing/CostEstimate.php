@@ -35,6 +35,8 @@ final readonly class CostEstimate
             'maximum' => [
                 'charge' => Money::display($this->maximumCharge),
                 'charge_exact' => Money::format($this->maximumCharge),
+                // Compared with the user's available credits before submitting.
+                'charge_nanos' => $this->maximumCharge,
                 'tokens' => $this->maximumUsage->toArray(),
             ],
             'rates' => $this->rates,

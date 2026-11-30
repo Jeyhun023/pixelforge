@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Billing\CreditWallet;
 use App\Enums\GenerationStatus;
 use App\Jobs\SubmitGeneration;
 use App\Models\Generation;
@@ -23,6 +24,14 @@ class GenerationPagesTest extends TestCase
         parent::setUp();
 
         Http::fake(['https://pixelforge.promptedit.dev/v1/pricing' => Http::response(PixelforgeFixtures::pricing())]);
+    }
+
+    private function userWithCredits(): User
+    {
+        $user = User::factory()->create();
+        app(CreditWallet::class)->purchase($user, 10);
+
+        return $user;
     }
 
     public function test_guests_are_sent_to_the_login_page(): void
@@ -51,7 +60,7 @@ class GenerationPagesTest extends TestCase
     public function test_submitting_records_the_estimate_and_queues_the_submission(): void
     {
         Queue::fake();
-        $user = User::factory()->create();
+        $user = $this->userWithCredits();
 
         $this->actingAs($user)
             ->post(route('generations.store'), [
@@ -86,7 +95,7 @@ class GenerationPagesTest extends TestCase
                 ), 202);
             },
         ]);
-        $user = User::factory()->create();
+        $user = $this->userWithCredits();
 
         $this->actingAs($user)
             ->post(route('generations.store'), ['prompt' => 'A lighthouse', 'size' => '1024x1024', 'quality' => 'low'])
@@ -119,7 +128,7 @@ class GenerationPagesTest extends TestCase
     {
         Queue::fake();
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->userWithCredits())
             ->post(route('generations.store'), [
                 'prompt' => str_repeat('é', 4000),
                 'size' => '1024x1024',

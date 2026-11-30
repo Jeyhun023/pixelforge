@@ -42,7 +42,7 @@ export type EstimateScenario = {
 
 export type CostEstimate = {
     typical: EstimateScenario;
-    maximum: EstimateScenario;
+    maximum: EstimateScenario & { charge_nanos: number };
     rates: Record<keyof TokenCounts, string>;
 };
 

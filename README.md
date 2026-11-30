@@ -143,6 +143,19 @@ record shows up as a mismatch rather than disappearing. The usage call is cached
 session is pinned to UTC so `DATE()` can't shift days. Grant access with
 `php artisan users:admin <email>` (`--revoke` to remove it).
 
+**Balances.** The credit ledger (`credit_transactions`) is the source of truth: fake
+purchases are positive entries, charges negative, and the balance is their sum, so
+there's no cached counter to drift. A generation can't start unless the user can
+afford its **maximum** possible cost. While it runs, that maximum is held back:
+*available = balance − maximum cost of in-progress generations*. The reservation is
+simply the in-progress generation, so it disappears when the generation finishes,
+replaced by the actual charge (never more than the maximum) or by nothing if it
+fails. The affordability check and the insert run in one transaction holding a lock
+on the user's row, so two quick submissions can't spend the same credits. The only
+way a balance can go below zero is if Pixelforge's rates rise between our estimate
+and the generation's creation; the actual cost is always recorded in full.
+(`app/Billing/CreditWallet.php`)
+
 **Polling as a fallback.** Webhook delivery isn't guaranteed. Every minute the
 scheduler polls generations that have gone 90s without an update (capped at 20 per
 run, within the 60 requests/min limit). It also re-dispatches pending rows whose

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Billing\CostCalculator;
+use App\Billing\CreditWallet;
+use App\Billing\InsufficientCredits;
 use App\Enums\GenerationStatus;
 use App\Enums\ImageQuality;
 use App\Enums\ImageSize;
@@ -13,6 +15,7 @@ use App\Pixelforge\PixelforgeException;
 use App\Pixelforge\PricingRepository;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -51,8 +54,12 @@ class GenerationController extends Controller
         ]);
     }
 
-    public function store(StoreGenerationRequest $request, PricingRepository $pricing, CostCalculator $calculator): RedirectResponse
-    {
+    public function store(
+        StoreGenerationRequest $request,
+        PricingRepository $pricing,
+        CostCalculator $calculator,
+        CreditWallet $wallet,
+    ): RedirectResponse {
         try {
             $estimate = $calculator->estimate(
                 $pricing->current(),
@@ -67,15 +74,22 @@ class GenerationController extends Controller
             return back();
         }
 
-        $generation = $request->user()->generations()->create([
-            'status' => GenerationStatus::Pending,
-            'prompt' => $request->prompt(),
-            'size' => $request->size(),
-            'quality' => $request->quality(),
-            'reference_images' => $request->referenceImages(),
-            'estimated_charge_nanos' => $estimate->typicalCharge,
-            'max_charge_nanos' => $estimate->maximumCharge,
-        ]);
+        $user = $request->user();
+
+        try {
+            // Creating the pending generation reserves its maximum cost from the user's credits.
+            $generation = $wallet->reserve($user, $estimate->maximumCharge, fn () => $user->generations()->create([
+                'status' => GenerationStatus::Pending,
+                'prompt' => $request->prompt(),
+                'size' => $request->size(),
+                'quality' => $request->quality(),
+                'reference_images' => $request->referenceImages(),
+                'estimated_charge_nanos' => $estimate->typicalCharge,
+                'max_charge_nanos' => $estimate->maximumCharge,
+            ]));
+        } catch (InsufficientCredits $e) {
+            throw ValidationException::withMessages(['credits' => $e->getMessage()]);
+        }
 
         SubmitGeneration::dispatch($generation);
 

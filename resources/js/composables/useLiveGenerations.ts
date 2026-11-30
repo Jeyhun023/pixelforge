@@ -17,9 +17,10 @@ export function useLiveGenerations(
         toValue(generations).some((generation) => !generation.is_final),
     );
 
+    // Credits change when a generation finishes (reservation → actual charge), so refresh them too.
     const { start, stop } = usePoll(
         POLL_INTERVAL_MS,
-        { only: [prop] },
+        { only: [prop, 'credits'] },
         { autoStart: false },
     );
 
