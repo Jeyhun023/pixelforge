@@ -1,5 +1,15 @@
 # Pixelforge Studio
 
+**Live app:** https://gracious-silver-toad-81.hostingersite.com
+
+| Account          | Email                      | Password                      | Can see                                                  |
+| ---------------- | -------------------------- | ----------------------------- | -------------------------------------------------------- |
+| Demo user        | `demo@pixelforge.test`     | `Forge-Demo-Account-2026!`    | Generate, history with example generations, credits      |
+| Operator (admin) | `operator@pixelforge.test` | `Forge-Operator-Report-2026!` | The same, plus the spend report at `/admin/spend-report` |
+
+These are demo accounts for reviewing: no real money is involved anywhere. You can also
+register your own account; it starts with $0, so buy (fake) credits on the Credits page first.
+
 An image-generation app built on the (simulated) [Pixelforge API](https://pixelforge.promptedit.dev/docs).
 Users sign in, write a prompt, see what it will cost before submitting, watch it
 generate live, and pay Pixelforge's actual cost plus a 25% markup. Failed
@@ -147,7 +157,7 @@ session is pinned to UTC so `DATE()` can't shift days. Grant access with
 purchases are positive entries, charges negative, and the balance is their sum, so
 there's no cached counter to drift. A generation can't start unless the user can
 afford its **maximum** possible cost. While it runs, that maximum is held back:
-*available = balance − maximum cost of in-progress generations*. The reservation is
+_available = balance − maximum cost of in-progress generations_. The reservation is
 simply the in-progress generation, so it disappears when the generation finishes,
 replaced by the actual charge (never more than the maximum) or by nothing if it
 fails. The affordability check and the insert run in one transaction holding a lock
